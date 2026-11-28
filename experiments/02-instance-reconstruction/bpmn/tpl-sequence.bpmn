@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-sequence" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-sequence" name="Sequence" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="s1" name="Receive"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.s1" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:serviceTask id="s2" name="Check"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.s2" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:serviceTask id="s3" name="Archive"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.s3" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_s1" sourceRef="start" targetRef="s1"/>
+<bpmn:sequenceFlow id="f_s1_s2" sourceRef="s1" targetRef="s2"/>
+<bpmn:sequenceFlow id="f_s2_s3" sourceRef="s2" targetRef="s3"/>
+<bpmn:sequenceFlow id="f_s3_end" sourceRef="s3" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

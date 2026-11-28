@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_lab-top" targetNamespace="http://example.org/lab">
+<bpmn:process id="lab-top" name="Lab top-level workflow" isExecutable="true">
+<bpmn:startEvent id="t_start"/>
+<bpmn:serviceTask id="intake" name="Intake"><bpmn:extensionElements><zeebe:taskDefinition type="lab.t.intake" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="front office"/><zeebe:header key="sla" value="15 min"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:parallelGateway id="fork"/>
+<bpmn:callActivity id="callA" name="Run child A"><bpmn:extensionElements><zeebe:calledElement processId="lab-child-a" propagateAllChildVariables="true" propagateAllParentVariables="true"/></bpmn:extensionElements></bpmn:callActivity>
+<bpmn:serviceTask id="signA" name="Sign-off A"><bpmn:extensionElements><zeebe:taskDefinition type="lab.t.signa" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="front office"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gsA" default="f_gsA_endA"/>
+<bpmn:endEvent id="endA"/>
+<bpmn:callActivity id="callB" name="Run child B"><bpmn:extensionElements><zeebe:calledElement processId="lab-child-b" propagateAllChildVariables="true" propagateAllParentVariables="true"/></bpmn:extensionElements></bpmn:callActivity>
+<bpmn:serviceTask id="signB" name="Sign-off B"><bpmn:extensionElements><zeebe:taskDefinition type="lab.t.signb" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="front office"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gsB" default="f_gsB_endB"/>
+<bpmn:endEvent id="endB"/>
+<bpmn:callActivity id="callC" name="Run child C"><bpmn:extensionElements><zeebe:calledElement processId="lab-child-c" propagateAllChildVariables="true" propagateAllParentVariables="true"/></bpmn:extensionElements></bpmn:callActivity>
+<bpmn:serviceTask id="signC" name="Sign-off C"><bpmn:extensionElements><zeebe:taskDefinition type="lab.t.signc" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="front office"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gsC" default="f_gsC_endC"/>
+<bpmn:endEvent id="endC"/>
+<bpmn:sequenceFlow id="f_t_start_intake" sourceRef="t_start" targetRef="intake"/>
+<bpmn:sequenceFlow id="f_intake_fork" sourceRef="intake" targetRef="fork"/>
+<bpmn:sequenceFlow id="f_fork_callA" sourceRef="fork" targetRef="callA"/>
+<bpmn:sequenceFlow id="f_callA_signA" sourceRef="callA" targetRef="signA"/>
+<bpmn:sequenceFlow id="f_signA_gsA" sourceRef="signA" targetRef="gsA"/>
+<bpmn:sequenceFlow id="f_gsA_callA" sourceRef="gsA" targetRef="callA"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=labMove_signA = &quot;back&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f_gsA_endA" sourceRef="gsA" targetRef="endA"/>
+<bpmn:sequenceFlow id="f_fork_callB" sourceRef="fork" targetRef="callB"/>
+<bpmn:sequenceFlow id="f_callB_signB" sourceRef="callB" targetRef="signB"/>
+<bpmn:sequenceFlow id="f_signB_gsB" sourceRef="signB" targetRef="gsB"/>
+<bpmn:sequenceFlow id="f_gsB_callB" sourceRef="gsB" targetRef="callB"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=labMove_signB = &quot;back&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f_gsB_endB" sourceRef="gsB" targetRef="endB"/>
+<bpmn:sequenceFlow id="f_fork_callC" sourceRef="fork" targetRef="callC"/>
+<bpmn:sequenceFlow id="f_callC_signC" sourceRef="callC" targetRef="signC"/>
+<bpmn:sequenceFlow id="f_signC_gsC" sourceRef="signC" targetRef="gsC"/>
+<bpmn:sequenceFlow id="f_gsC_callC" sourceRef="gsC" targetRef="callC"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=labMove_signC = &quot;back&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f_gsC_endC" sourceRef="gsC" targetRef="endC"/>
+</bpmn:process>
+</bpmn:definitions>

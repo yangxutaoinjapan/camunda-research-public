@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instance reconstruction lab</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fff; --ink:#1c1c1c; --muted:#666; --line:#c4c4c4; --head:#f1f1f1; --accent:#17598a; --accent-bg:#e4f0f9;
+  --ok:#1b6b3a; --ok-bg:#e3f3e8; --warn:#8a5a00; --warn-bg:#fbf1da; --bad:#a31515; --bad-bg:#fbe4e4;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17191c; --ink:#e4e4e4; --muted:#999; --line:#3a3d42; --head:#212428; --accent:#6fb3e0; --accent-bg:#1c2b38;
+  --ok:#6fcf97; --ok-bg:#16291e; --warn:#e0b04f; --warn-bg:#35290f; --bad:#f08a8a; --bad-bg:#3a1c1c;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:0 16px 48px}
+h1{font-size:17px;font-weight:600;margin:14px 0 4px}
+.intro{margin:0 0 12px;color:var(--muted);max-width:80ch}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:4px 10px}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--accent-bg);border-color:var(--accent)}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.danger.armed{background:var(--bad-bg)}
+.lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin:0 0 14px}
+@media (max-width:1000px){.lanes{grid-template-columns:minmax(0,1fr)}}
+.lane{border:1px solid var(--line);border-radius:4px;min-width:0}
+.lane>header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--head);padding:8px 10px;border-bottom:1px solid var(--line)}
+.lane h2{font-size:14px;margin:0;font-weight:600}
+.lane h2 small{font-weight:400;color:var(--muted)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:11px}
+.chip.up{border-color:var(--ok);color:var(--ok)} .chip.down{border-color:var(--bad);color:var(--bad)}
+.controls{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;flex-basis:100%}
+.controls.acts{min-height:34px}
+.controls label{display:flex;gap:4px;align-items:center;color:var(--muted)}
+.controls select{max-width:260px}
+.status{padding:7px 10px;border-bottom:1px solid var(--line);min-height:52px}
+.status.busy{background:var(--warn-bg);color:var(--warn)}
+.status.err{background:var(--bad-bg);color:var(--bad)}
+.status.same{background:var(--ok-bg);color:var(--ok)}
+.status.diff{background:var(--warn-bg);color:var(--warn)}
+.diagram{padding:12px 10px;overflow-x:auto}
+.pre{margin:0 0 10px;max-width:320px}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.branch{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--bg)}
+.branch.single{max-width:320px}
+.bh{font-weight:600;margin:0 0 6px}
+.bh small{font-weight:400;color:var(--muted);font-family:var(--mono)}
+.stack{display:flex;flex-direction:column}
+.stack .node+.node{margin-top:14px;position:relative}
+.stack .node+.node::before{content:"";position:absolute;left:18px;top:-14px;height:14px;border-left:2px solid var(--line)}
+.sign{margin-top:14px;position:relative}
+.sign::before{content:"";position:absolute;left:18px;top:-14px;height:14px;border-left:2px solid var(--line)}
+.node{display:block;width:100%;text-align:left;border:2px dashed var(--line);border-radius:6px;padding:5px 9px;line-height:1.3;background:var(--bg)}
+.node b{display:block;font-weight:600}
+.node i{font-style:normal;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+.node.done{border:2px solid var(--ok);background:var(--ok-bg)}
+.node.active{border:2px solid var(--warn);background:var(--warn-bg)}
+.node.sel{outline:3px solid var(--accent);outline-offset:1px}
+.node .v{float:right;font-size:11px;color:var(--muted)}
+.panel{border-top:1px solid var(--line);padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.panel h3{margin:0 0 6px;font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--mono);font-size:12px;word-break:break-word}
+table.vars{border-collapse:collapse;width:100%}
+table.vars td{border:1px solid var(--line);padding:3px 5px;vertical-align:top}
+table.vars td:first-child{white-space:nowrap;font-family:var(--mono);font-size:12px;width:1%}
+table.vars input{width:100%;font-family:var(--mono);font-size:12px;padding:2px 6px}
+table.vars input.edited{border-color:var(--warn);background:var(--warn-bg)}
+table.vars tr.diff td{background:var(--warn-bg)}
+table.vars tr.diff td:first-child{border-left:4px solid var(--warn);font-weight:600}
+table.vars .ty{font-weight:400;color:var(--muted);font-size:11px}
+table.vars .other{font-family:var(--mono);font-size:11.5px;color:var(--warn);margin-top:2px;word-break:break-word}
+table.vars .ghost{font-family:var(--mono);font-size:12px;color:var(--warn)}
+.difftag{display:inline-block;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:0 8px;font-size:11px;margin-left:6px}
+table.vars input.invalid{border-color:var(--bad);background:var(--bad-bg)}
+.hint{color:var(--muted);margin:6px 0 0;font-size:12px}
+.empty{color:var(--muted);padding:2px 0}
+.calls{border:1px solid var(--line);border-radius:4px}
+.calls>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--head);padding:7px 10px;border-bottom:1px solid var(--line)}
+.calls h2{font-size:14px;margin:0}
+.calls .list{max-height:340px;overflow:auto}
+.call{display:grid;grid-template-columns:62px 38px 50px minmax(0,1fr) 44px 52px;gap:6px;padding:3px 10px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;cursor:pointer;align-items:baseline}
+.call:hover{background:var(--accent-bg)}
+.call>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.call .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.call .s.ok{color:var(--ok)} .call .s.bad{color:var(--bad)}
+.call pre{grid-column:1/-1;margin:2px 0 4px;white-space:pre-wrap;word-break:break-word;background:var(--head);padding:6px}
+@media (max-width:760px){.call{grid-template-columns:56px 34px 44px minmax(0,1fr) 40px}.call .ms{display:none}}
+.rl-nav{display:flex;gap:4px;flex-wrap:wrap;align-items:stretch;margin:0 -16px;padding:0 16px;background:var(--head,#f1f1f1);border-bottom:1px solid var(--line,#c4c4c4)}
+.rl-nav b{align-self:center;margin-right:12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#666)}
+.rl-nav a,.rl-nav .off{display:flex;flex-direction:column;justify-content:center;padding:7px 12px;color:inherit;text-decoration:none;border-bottom:3px solid transparent;line-height:1.25}
+.rl-nav a:hover{background:var(--bg,#fff)}
+.rl-nav a[aria-current=page]{border-bottom-color:var(--accent,#17598a);font-weight:600}
+.rl-nav span{font-size:11px;font-weight:400;color:var(--muted,#666)}
+.rl-nav .off{opacity:.55}
+.modes{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 12px}
+.modes button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 14px;background:none;font-size:14px}
+.modes button[aria-selected=true]{border-bottom-color:var(--accent);font-weight:600}
+.auto-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.auto-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:6px 14px;min-width:96px}
+.tile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.tile span{font-size:11px;color:var(--muted)}
+.tile.identical b{color:var(--ok)} .tile.different b,.tile.skipped b{color:var(--warn)} .tile.failed b{color:var(--bad)}
+.progress{height:8px;border-radius:4px;background:var(--head);overflow:hidden;display:flex;margin:0 0 10px}
+.progress i{display:block;height:100%}
+.progress .identical{background:var(--ok)} .progress .different,.progress .skipped{background:var(--warn)} .progress .failed{background:var(--bad)} .progress .existing{background:var(--line)}
+.queue-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:0 0 14px}
+table.queue{border-collapse:collapse;width:100%;font-size:12.5px}
+table.queue th,table.queue td{border-bottom:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+table.queue th{background:var(--head);font-weight:600;white-space:nowrap}
+table.queue tr.running td{background:var(--accent-bg)}
+table.queue td.why{max-width:46ch;color:var(--muted)}
+.st{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:11px;white-space:nowrap}
+.st.identical{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.st.different,.st.skipped{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.st.failed{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.st.running{border-color:var(--accent);color:var(--accent)}
+.stages{display:flex;gap:3px;white-space:nowrap}
+.stages span{border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:11px;color:var(--muted)}
+.stages span.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}
+.stages span.past{border-color:var(--ok);color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+<!--NAV-->
+<h1>Move running instances from Camunda 8.8 to 8.9</h1>
+<div class="modes" role="tablist">
+  <button id="tab-how" role="tab" aria-selected="true">How it works</button>
+  <button id="tab-auto" role="tab" aria-selected="false">Auto migration</button>
+</div>
+
+<div id="mode-auto" hidden>
+<p class="intro">Takes every active top-level instance on 8.8, oldest first, one at a time: check, snapshot into PostgreSQL, rebuild on 8.9, compare. Camunda 8.8 is only read; the originals keep running. An instance that cannot be rebuilt is skipped with the reason; a rebuild that stops half way is cancelled on 8.9 and marked failed.</p>
+<div class="auto-bar">
+  <button id="auto-scan">Scan 8.8</button>
+  <button id="auto-start" class="go">Start auto migration ▶</button>
+  <button id="auto-stop">Stop after current</button>
+  <label class="muted">Template <select id="auto-template"><option value="">all templates</option></select></label>
+  <button id="auto-samples">Add sample instances on 8.8</button>
+  <span class="muted" id="auto-note"></span>
+</div>
+<div class="auto-sum" id="auto-sum"></div>
+<div class="progress" id="auto-progress"></div>
+<div class="queue-wrap"><table class="queue">
+  <thead><tr><th>#</th><th>Template · position</th><th>Instance on 8.8</th><th>Expected</th><th>Result</th><th>Steps</th><th>Copy on 8.9</th><th>Reason and notes</th><th>Time</th><th></th></tr></thead>
+  <tbody id="auto-rows"></tbody>
+</table></div>
+</div>
+
+<div id="mode-how">
+<p class="intro">Start an instance on 8.8 and step it with Next (or Back). Press Migration to rebuild that running instance on 8.9 from a PostgreSQL snapshot, then keep stepping or editing on either side. Click any task to see its parameters.</p>
+
+<div class="lanes">
+<section class="lane" id="lane-8.8"></section>
+<section class="lane" id="lane-8.9"></section>
+</div>
+</div>
+
+<section class="calls">
+  <header><h2>API calls <small class="muted" id="callcount"></small></h2>
+    <label class="muted">Show <select id="callfilter"><option value="">all</option><option>8.8</option><option>8.9</option><option>PG</option></select></label>
+    <label class="muted"><input type="checkbox" id="callall"> All instances</label>
+    <button id="callclear">Clear</button>
+    <span class="muted">Calls made by your actions on the instance shown above, live. The screen's own refreshes are not listed. Click a row for its request and response.</span>
+  </header>
+  <div class="list" id="calls"></div>
+</section>
+</main>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const byId = (id) => document.getElementById(id); // ids like lane-8.8 contain a dot: never use them in a CSS selector
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NAMES = { "lab-top": "Top-level", "lab-child-a": "Child A", "lab-child-b": "Child B", "lab-child-c": "Child C" };
+const WHICH = { top: "Top-level workflows", a: "Child A", b: "Child B", c: "Child C", all: "All workflows" };
+const LANES = {
+  "8.8": { title: "Camunda 8.8", sub: "Elasticsearch · read with the v1 and v2 APIs", other: "8.9" },
+  "8.9": { title: "Camunda 8.9", sub: "PostgreSQL (RDBMS) · rebuilt from the snapshot", other: "8.8" },
+};
+const newLane = () => ({ which: "top", list: [], sel: null, detail: null, task: null, drafts: {}, panelKey: "", health: null, manual: false });
+const S = { models: null, busy: "", error: "", errorLane: "", note: "", noteLane: "", seq: 0, rev: 0, calls: [], cleared: 0, allCalls: false, expanded: new Set(), tick: 0,
+  confirmCancel: "", lanes: { "8.8": newLane(), "8.9": newLane() }, mode: "how", auto: null };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "X-Lab": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opt);
+  const out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+  return out;
+}
+
+/* ---------- model helpers ---------- */
+const model = (def) => S.models[def];
+const taskOf = (def, el) => (model(def)?.tasks || []).find((t) => t.id === el);
+const nameOf = (def) => NAMES[def] || model(def)?.name || def;
+const KINDS = { serviceTask: "service task", userTask: "user task", callActivity: "call activity", subProcess: "sub-process", intermediateCatchEvent: "catch event", boundaryEvent: "boundary event", parallelGateway: "parallel gateway" };
+/* Any process other than the top-level lab workflow and its children: its elements as a list, marked where the token waits. */
+function drawList(lane, def, node) {
+  const m = model(def);
+  if (!m) return `<div class="empty">No model of ${esc(def)} on this page.</div>`;
+  const items = m.nodes.map((x) => {
+    const here = node?.waiting?.includes(x.id), done = !here && node?.elements?.[x.id]?.state === "COMPLETED";
+    return `<div style="margin-left:${x.depth * 20}px">${nodeButton(lane, def, x.id, `${x.name} (${KINDS[x.type] || x.type})`, here ? "active" : done ? "done" : "pending", node)}</div>`;
+  }).join("");
+  return `<div class="branch single"><p class="bh">${esc(m.name || def)} ${node ? `<small>instance ${shortKey(node.key)}</small>` : ""}</p><div class="stack">${items}</div></div>`;
+}
+const shortKey = (k) => (k ? "…" + String(k).slice(-6) : "");
+
+/* Where each step stands inside one process: done, active or pending (a step back makes later steps pending again). */
+function stepStates(def, node) {
+  const m = model(def);
+  const st = {};
+  const rank = (steps, finished) => {
+    const state = (s) => {
+      const e = node?.elements?.[s.id];
+      if (!e) return "none";
+      if (s.kind === "task" && node.jobs[s.id]) return "active";
+      return e.state === "ACTIVE" ? "active" : e.state === "COMPLETED" ? "completed" : "none";
+    };
+    const states = steps.map(state);
+    const active = states.lastIndexOf("active");
+    const last = states.reduce((a, v, j) => (v === "completed" && !(steps[j].kind === "task" && node.moves[steps[j].id] === "back") ? j : a), -1);
+    steps.forEach((s, i) => {
+      if (finished) st[s.id] = "done";
+      else if (active >= 0) st[s.id] = i < active ? "done" : i === active ? "active" : "pending";
+      else st[s.id] = i <= last ? "done" : "pending";
+    });
+  };
+  if (def === "lab-top") {
+    const finished = node?.state === "COMPLETED";
+    // A copy made by the rebuild starts at the waiting elements: the steps before them have no history there but are behind it.
+    const reached = m.calls.some((c) => node?.elements?.[c.id] || node?.elements?.[c.after]);
+    rank(m.tasks.filter((t) => !m.calls.some((c) => c.after === t.id)).map((t) => ({ kind: "task", id: t.id })), finished || reached);
+    for (const c of m.calls) rank([{ kind: "call", id: c.id }, { kind: "task", id: c.after }], finished);
+  } else rank(m.tasks.map((t) => ({ kind: "task", id: t.id })), node?.state === "COMPLETED");
+  return st;
+}
+function nodesOf(lane) {
+  const d = S.lanes[lane].detail, out = {};
+  if (d) for (const n of d.nodes) out[n.def] = n;
+  return out;
+}
+function viewDef(lane) {
+  const L = S.lanes[lane];
+  if (L.detail) return L.detail.def;
+  const other = S.lanes[LANES[lane].other];  // nothing selected here: draw the process of the instance shown in the other lane
+  if (lane === "8.9" && other.detail) return other.detail.def;
+  return { top: "lab-top", a: "lab-child-a", b: "lab-child-b", c: "lab-child-c", all: "lab-top" }[L.which];
+}
+function activeTasks(lane) {
+  const out = [];
+  for (const n of Object.values(nodesOf(lane))) for (const el of Object.keys(n.jobs)) out.push({ def: n.def, node: n, el, job: n.jobs[el] });
+  return out;
+}
+/* The waiting task that Next / Back act on: the selected one; or, when the selected task is not waiting, the waiting task of the
+   same branch (a call activity or sign-off stands for its child); otherwise the first waiting task. */
+function targetTask(lane) {
+  const t = S.lanes[lane].task, act = activeTasks(lane);
+  if (t) {
+    const exact = act.find((a) => a.def === t.def && a.el === t.el);
+    if (exact) return exact;
+    const call = t.def === "lab-top" ? model("lab-top").calls.find((c) => c.id === t.el || c.after === t.el) : null;
+    const inBranch = act.find((a) => a.def === (call ? call.child : t.def));
+    if (inBranch) return inBranch;
+  }
+  return act[0] || null;
+}
+
+/* ---------- drawing ---------- */
+function nodeButton(lane, def, el, label, st, node) {
+  const L = S.lanes[lane], e = node?.elements?.[el];
+  const sel = L.task && L.task.def === def && L.task.el === el;
+  const cls = ["node", st === "done" ? "done" : st === "active" ? "active" : "", sel ? "sel" : ""].join(" ");
+  const visits = e && e.visits > 1 ? `<span class="v" title="visited ${e.visits} times (a step back)">↺${e.visits - 1}</span>` : "";
+  const word = st === "done" ? "done" : st === "active" ? "waiting" : "not reached";
+  return `<button class="${cls}" data-lane="${lane}" data-def="${def}" data-el="${el}">${visits}<b>${esc(label)}</b><i>${esc(el)} · ${word}</i></button>`;
+}
+function childColumn(lane, call, nodes, topStates) {
+  const childNode = nodes[call.child], cs = stepStates(call.child, childNode);
+  const sign = model("lab-top").tasks.find((t) => t.id === call.after);
+  const tag = childNode ? `<small>instance ${shortKey(childNode.key)}</small>` : `<small>not started</small>`;
+  const kids = model(call.child).tasks.map((t) => nodeButton(lane, call.child, t.id, t.name, cs[t.id] || "pending", childNode)).join("");
+  const tail = sign ? `<div class="sign">${nodeButton(lane, "lab-top", sign.id, sign.name, topStates[sign.id] || "pending", nodes["lab-top"])}</div>` : "";
+  return `<div class="branch"><p class="bh">${esc(call.name)} ${tag}</p><div class="stack">${kids}</div>${tail}</div>`;
+}
+function drawDiagram(lane) {
+  const def = viewDef(lane), nodes = nodesOf(lane);
+  if (def === "lab-top") {
+    const m = model("lab-top"), ts = stepStates("lab-top", nodes["lab-top"]);
+    const pre = m.tasks.filter((t) => !m.calls.some((c) => c.after === t.id));
+    return `<div class="pre">${pre.map((t) => nodeButton(lane, "lab-top", t.id, t.name, ts[t.id] || "pending", nodes["lab-top"])).join("")}</div>`
+      + `<div class="branches">${m.calls.map((c) => childColumn(lane, c, nodes, ts)).join("")}</div>`;
+  }
+  if (!/^lab-child-/.test(def)) return drawList(lane, def, nodes[def]);
+  const cm = model(def), cs = stepStates(def, nodes[def]), n = nodes[def];
+  const tag = n ? `<small>instance ${shortKey(n.key)}${n.parent ? ", called by " + shortKey(n.parent) : ""}</small>` : "";
+  return `<div class="branch single"><p class="bh">${esc(cm.name)} ${tag}</p><div class="stack">${cm.tasks.map((t) => nodeButton(lane, def, t.id, t.name, cs[t.id] || "pending", n)).join("")}</div></div>`;
+}
+const optionLabel = (x) => `${x.businessId || "—"} · ${nameOf(x.def)} · ${shortKey(x.key)}${x.parent ? " (child of " + shortKey(x.parent) + ")" : ""}`;
+const visibleList = (lane) => { const L = S.lanes[lane]; return L.list.filter((x) => L.which === "all" || (L.which === "top" ? !x.parent : x.def === "lab-child-" + L.which)); };
+
+/* null: nothing to compare; [] : identical; otherwise the differences */
+function compareLine() {
+  const a = S.lanes["8.8"].detail, b = S.lanes["8.9"].detail;
+  if (!a || !b) return null;
+  const diffs = [];
+  let paired = 0;
+  for (const n of b.nodes) {
+    const src = a.nodes.find((x) => x.key === n.legacy) || (n.legacy ? null : a.nodes.find((x) => x.def === n.def));
+    if (!src) continue;
+    paired++;
+    const s1 = src.waiting.join(","), s2 = n.waiting.join(",");
+    if (s1 !== s2) diffs.push(`${nameOf(n.def)}: 8.8 waits at ${s1 || "nothing"}, 8.9 at ${s2 || "nothing"}`);
+    const names = new Set([...Object.keys(src.vars), ...Object.keys(n.vars)]);
+    const changed = [...names].filter((k) => JSON.stringify(src.vars[k]) !== JSON.stringify(n.vars[k]));
+    if (changed.length) diffs.push(`${nameOf(n.def)}: variable ${changed.join(", ")}`);
+    const scoped = [...new Set([...Object.keys(src.locals), ...Object.keys(n.locals)])].filter((e) => JSON.stringify(src.locals[e] || {}) !== JSON.stringify(n.locals[e] || {}));
+    if (scoped.length) diffs.push(`${nameOf(n.def)}: local variables of ${scoped.join(", ")}`);  // the same comparison auto migration makes
+  }
+  return paired ? diffs : null;
+}
+
+function drawLane(lane) {
+  const L = S.lanes[lane], meta = LANES[lane], other = S.lanes[meta.other];
+  const busy = !!S.busy, list = visibleList(lane);
+  const health = L.health ? `<span class="chip ${L.health.up ? "up" : "down"}">${L.health.up ? esc(L.health.version || "up") : "not reachable"}</span>` : "";
+  const extra = L.sel && !list.some((x) => x.key === L.sel) ? `<option value="${esc(L.sel)}" selected>${esc(L.sel)}</option>` : "";
+  const opts = `<option value=""${L.sel ? "" : " selected"}>${lane === "8.8" ? "— none selected —" : "— none —"}</option>` + list.map((x) => `<option value="${esc(x.key)}"${x.key === L.sel ? " selected" : ""}>${esc(optionLabel(x))}</option>`).join("") + extra;
+  const target = L.sel ? targetTask(lane) : null, t = target ? taskOf(target.def, target.el) : null;
+  let buttons = "";
+  if (lane === "8.8") {
+    if (!L.sel) buttons = `<button class="go" id="start" ${busy ? "disabled" : ""}>Start instance</button>`;
+  } else {
+    const canMigrate = !!other.sel && !L.sel;
+    buttons = `<button class="go" id="migrate" ${busy || !canMigrate ? "disabled" : ""} title="${other.sel ? (L.sel ? "this 8.8 instance already has a copy" : "copy the selected 8.8 instance (its whole tree) to 8.9") : "select an instance on 8.8 first"}">Migration ▶</button>`;
+  }
+  if (L.sel) {
+    buttons += `<button id="cancel-${lane}" class="danger${S.confirmCancel === lane ? " armed" : ""}" ${busy ? "disabled" : ""} title="cancel the whole workflow of the selected instance on ${lane} (the root and every child)">${S.confirmCancel === lane ? "Click again to cancel" : "Cancel workflow"}</button>`;
+    buttons += `<button id="back-${lane}" ${busy || !target || !t?.back ? "disabled" : ""} title="${t && !t.back ? "first task of its workflow: nothing to go back to" : "go to the previous task; the current variables stay"}">◀ Back</button>`;
+    buttons += `<button class="go" id="next-${lane}" ${busy || !target ? "disabled" : ""}>Next ▶${target ? " (" + esc(target.el) + ")" : ""}</button>`;
+  }
+  let status = "", cls = "status";
+  if (S.busy && (lane === S.busyLane || !S.busyLane)) { status = esc(S.busy); cls += " busy"; }
+  else if (S.error && S.errorLane === lane) { status = esc(S.error); cls += " err"; }
+  else if (!L.sel) status = lane === "8.8" ? "No instance selected: start one, or pick a running one." : (other.sel ? "No copy of the selected 8.8 instance yet. Press Migration." : "Nothing selected. Pick an instance migrated earlier, or select one on 8.8.");
+  else if (!L.detail) status = "Loading …";
+  else {
+    const act = activeTasks(lane).map((a) => a.el).join(", ") || (L.detail.nodes[0].state === "ACTIVE" ? "waiting for children" : L.detail.nodes[0].state.toLowerCase());
+    status = `Instance <span class="mono">${esc(L.sel)}</span> · ${esc(nameOf(L.detail.def))} · now at <b>${esc(act)}</b>`;
+    if (lane === "8.9" && other.sel) {
+      const diffs = compareLine();
+      if (diffs && !diffs.length) { cls += " same"; status += " · same step and same variables as the 8.8 instance"; }
+      else if (diffs) { cls += " diff"; status += " · differs from 8.8: " + esc(diffs.join("; ")); }
+    }
+    if (S.note && S.noteLane === lane) status += `<br><span class="muted">${esc(S.note)}</span>`;
+  }
+  byId(`lane-${lane}`).innerHTML = `<header><h2>${meta.title} <small>${meta.sub}</small></h2>${health}
+    <div class="controls">
+      <label>Workflow <select id="which-${lane}">${Object.entries(WHICH).map(([k, v]) => `<option value="${k}"${k === L.which ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label>Instance <select id="inst-${lane}">${opts}</select></label></div>
+    <div class="controls acts">${buttons}</div></header>
+    <div class="${cls}">${status}</div>
+    <div class="diagram">${drawDiagram(lane)}</div>
+    <div class="panel" id="panel-${lane}"></div>`;
+  drawPanel(lane);
+}
+
+/* How a variable is shown and typed: strings as plain text, everything else as JSON; null as an empty box. */
+const typeOf = (v) => (v === null ? "null" : Array.isArray(v) ? "list" : typeof v);
+const asText = (v) => (typeOf(v) === "string" ? v : v === null ? "" : JSON.stringify(v));
+function parseValue(type, text) {
+  if (type === "string") return text;
+  if (type === "number") { const n = Number(text); if (text.trim() === "" || !Number.isFinite(n)) throw new Error("needs a number"); return n; }
+  if (type === "boolean") { const t = text.trim(); if (t === "true") return true; if (t === "false") return false; throw new Error("needs true or false"); }
+  if (type === "null") { if (text.trim() === "") return null; try { return JSON.parse(text); } catch { return text; } }
+  try { return JSON.parse(text); } catch { throw new Error(`needs JSON (a ${type})`); }
+}
+
+/* The node of the other lane that is the same instance (8.8 key = the copy's legacyProcessInstanceKey). */
+function pairedNode(lane, node) {
+  const d = node && S.lanes[lane === "8.8" ? "8.9" : "8.8"].detail;
+  if (!d) return null;
+  return (lane === "8.8" ? d.nodes.find((x) => x.legacy === node.key) : d.nodes.find((x) => x.key === node.legacy)) || null;
+}
+
+/* ---------- task panel ---------- */
+function drawPanel(lane) {
+  const L = S.lanes[lane], box = byId(`panel-${lane}`), task = L.task;
+  if (!task) { box.innerHTML = `<div class="empty">Click a task to see its parameters and variables.</div>`; return; }
+  const node = nodesOf(lane)[task.def], t = taskOf(task.def, task.el), job = node?.jobs?.[task.el], e = node?.elements?.[task.el];
+  const key = JSON.stringify([task.def, task.el, job?.key || "", node?.key || ""]);
+  if (key !== L.panelKey) { L.drafts = {}; L.panelKey = key; }
+  const editable = !!job;
+  const peer = pairedNode(lane, node), peerLane = lane === "8.8" ? "8.9" : "8.8", peerVars = peer ? peer.vars : null;
+  const differs = (n, v) => !!peerVars && JSON.stringify(peerVars[n]) !== JSON.stringify(v);
+  let diffCount = 0;
+  let rows = Object.entries(node ? node.vars : {}).sort((a, b) => a[0].localeCompare(b[0])).map(([n, v]) => {
+    const type = typeOf(v), text = asText(v), d = L.drafts[n], shown = d !== undefined ? d : text, diff = differs(n, v);
+    if (diff) diffCount++;
+    const other = diff ? `<div class="other">≠ ${peerLane}: ${n in peerVars ? esc(JSON.stringify(peerVars[n])) : "not set"}</div>` : "";
+    return `<tr class="${diff ? "diff" : ""}"><td>${esc(n)}<div class="ty">${type}</div></td><td><input data-var="${esc(n)}" data-type="${type}" data-orig="${esc(text)}" value="${esc(shown)}" placeholder="${type === "null" ? "(empty): type text, a number, true / false or JSON" : ""}" ${editable ? "" : "readonly"} class="${shown !== text ? "edited" : ""}">${other}</td></tr>`;
+  }).join("");
+  if (peerVars) for (const [n, v] of Object.entries(peerVars)) if (!(n in node.vars)) {
+    diffCount++;
+    rows += `<tr class="diff"><td>${esc(n)}</td><td class="ghost">not set here · ${peerLane}: ${esc(JSON.stringify(v))}</td></tr>`;
+  }
+  const diffTag = peerVars ? (diffCount ? `<span class="difftag">${diffCount} differ from ${peerLane}</span>` : `<span class="muted"> · same as ${peerLane}</span>`) : "";
+  const add = editable ? `<tr><td><input id="newname-${lane}" placeholder="new name" style="width:9em"></td><td><input id="newvalue-${lane}" placeholder="value: text, a number, true / false or JSON"></td></tr>` : "";
+  const moves = node && Object.keys(node.moves).length ? `<p class="hint">Lab-internal: ${Object.entries(node.moves).map(([k, v]) => `labMove_${esc(k)}=${esc(JSON.stringify(v))}`).join(", ")} (set by Next / Back; the model's gateway reads it)</p>` : "";
+  const how = "Type text as it is (no quotes). A number, true / false or a list / object keeps its type. A variable that is empty (null) takes text, a number, true / false or JSON.";
+  const note = editable ? (lane === "8.8" ? `${how} Saving also updates the 8.9 copy when it waits at the same task. Next / Back save pending edits first.` : `${how} Changes here stay on 8.9; 8.8 is not touched. Next / Back save pending edits first.`) : "Only a waiting task can be edited. Shown: the instance's current variables.";
+  box.innerHTML = `<div><h3>${esc(t?.name || task.el)}</h3><dl class="kv">
+      <dt>Task</dt><dd>${esc(task.el)} in ${esc(task.def)}</dd>
+      <dt>State</dt><dd>${job ? "waiting for a worker (job " + esc(job.key) + ")" : e ? esc(e.state.toLowerCase()) : "not reached"}</dd>
+      <dt>Job type</dt><dd>${esc(t?.jobType)}</dd>
+      <dt>Retries</dt><dd>${esc(job ? job.retries : t?.retries)}${job ? "" : " (model)"}</dd>
+      ${Object.entries(t?.headers || {}).map(([k, v]) => `<dt>Header ${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}
+      <dt>Back goes to</dt><dd>${esc(t?.back || "— (first task of its workflow)")}</dd>
+      ${node ? `<dt>Instance</dt><dd>${esc(node.key)}</dd>` : ""}</dl></div>
+    <div><h3>Variables ${node ? `<span class="muted">of ${esc(nameOf(node.def))} ${shortKey(node.key)}</span>` : ""}${diffTag}</h3>
+      ${node ? `<table class="vars">${rows || `<tr><td colspan="2" class="empty">no variables</td></tr>`}${add}</table>
+      <p><button id="save-${lane}" class="go" ${editable && !S.busy ? "" : "disabled"}>Save variables</button></p><p class="hint">${note}</p>${moves}`
+      : `<div class="empty">This task has not been reached: no instance and no variables yet.</div>`}</div>`;
+}
+const editing = (lane) => {
+  const box = byId(`panel-${lane}`);
+  if (!box) return false;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return true;
+  if (Object.keys(S.lanes[lane].drafts).length) return true;
+  return ["newname", "newvalue"].some((p) => { const i = byId(`${p}-${lane}`); return i && i.value; });
+};
+function collectDrafts(lane) {
+  const changes = {}, bad = [];
+  for (const input of byId(`panel-${lane}`).querySelectorAll("input[data-var]")) {
+    if (input.value === input.dataset.orig) continue;
+    try { changes[input.dataset.var] = parseValue(input.dataset.type, input.value); input.classList.remove("invalid"); } catch (e) { bad.push(`${input.dataset.var} ${e.message}`); input.classList.add("invalid"); }
+  }
+  const nn = byId(`newname-${lane}`), nv = byId(`newvalue-${lane}`);
+  if (nn && nn.value.trim()) changes[nn.value.trim()] = parseValue("null", nv.value);
+  return { changes, bad };
+}
+
+/* ---------- actions ---------- */
+async function act(label, lane, fn) {
+  if (S.busy) return;
+  S.busy = label; S.busyLane = lane; S.error = ""; S.note = ""; S.confirmCancel = ""; drawAll(true);
+  try { await fn(); } catch (e) { S.error = e.message; S.errorLane = lane; }
+  S.busy = ""; S.busyLane = "";
+  await refresh(true);
+  drawAll(true);
+}
+async function saveDrafts(lane, node) {
+  const { changes, bad } = collectDrafts(lane);
+  if (bad.length) throw new Error(`Not saved: ${bad.join("; ")}`);
+  if (!Object.keys(changes).length) return null;
+  const r = await api("/api/vars", { v: lane, key: node.key, changes });
+  S.lanes[lane].drafts = {};
+  S.note = `Saved ${r.saved.join(", ")}. ${r.reason}.`; S.noteLane = lane;
+  return r;
+}
+async function step(lane, dir) {
+  const tgt = targetTask(lane);
+  if (!tgt) return;
+  await saveDrafts(lane, tgt.node);
+  await api("/api/move", { v: lane, key: tgt.node.key, element: tgt.el, dir });
+}
+document.addEventListener("click", (ev) => {
+  const b0 = ev.target.closest("button");
+  if (S.confirmCancel && !(b0 && b0.id && b0.id.startsWith("cancel-"))) { S.confirmCancel = ""; drawAll(true); }
+  const n = ev.target.closest(".node");
+  if (n) { const t = { def: n.dataset.def, el: n.dataset.el }; for (const lane of ["8.8", "8.9"]) S.lanes[lane].task = { ...t }; drawAll(true); return; }
+  const b = ev.target.closest("button");
+  if (!b || !b.id) return;
+  const lane = b.id.endsWith("8.8") ? "8.8" : b.id.endsWith("8.9") ? "8.9" : null;
+  if (b.id === "start") act("Starting an instance on 8.8 …", "8.8", async () => { const r = await api("/api/start", {}); await refreshLists(); selectInstance("8.8", r.key); });
+  else if (b.id === "migrate") act("Migrating: reading 8.8 through the v1 and v2 APIs, storing it in PostgreSQL, rebuilding on 8.9 from the snapshot only … (about 10 to 20 s)", "8.9", async () => {
+    await api("/api/migrate", { key: S.lanes["8.8"].sel }); S.lanes["8.9"].manual = false; await refreshLists();
+  });
+  else if (b.id.startsWith("cancel-")) {
+    if (S.confirmCancel !== lane) { S.confirmCancel = lane; drawLane(lane); return; }
+    act(`Cancelling the workflow on ${lane} …`, lane, async () => {
+      const L = S.lanes[lane];
+      await api("/api/cancel", { v: lane, key: L.sel });
+      L.sel = null; L.detail = null; L.task = null; L.manual = lane === "8.9";
+      if (lane === "8.8") S.lanes["8.9"].manual = false;
+      await refreshLists();
+    });
+  } else if (b.id.startsWith("next-")) act(`Completing the waiting task on ${lane} …`, lane, () => step(lane, "next"));
+  else if (b.id.startsWith("back-")) act(`Going back on ${lane} …`, lane, () => step(lane, "back"));
+  else if (b.id.startsWith("save-")) act(`Saving variables on ${lane} …`, lane, async () => {
+    const node = nodesOf(lane)[S.lanes[lane].task?.def];
+    if (!(await saveDrafts(lane, node))) S.note = "Nothing changed.", S.noteLane = lane;
+  });
+});
+document.addEventListener("input", (ev) => {
+  const i = ev.target, panel = i.closest && i.closest(".panel");
+  if (!panel || !i.dataset.var) return;
+  S.lanes[panel.id.replace("panel-", "")].drafts[i.dataset.var] = i.value;
+  i.classList.toggle("edited", i.value !== i.dataset.orig);
+});
+document.addEventListener("change", (ev) => {
+  const id = ev.target.id || "", lane = id.endsWith("8.8") ? "8.8" : id.endsWith("8.9") ? "8.9" : null;
+  if (id.startsWith("which-")) { S.lanes[lane].which = ev.target.value; drawLane(lane); }
+  else if (id.startsWith("inst-")) {
+    if (lane === "8.9") S.lanes["8.9"].manual = true;
+    selectInstance(lane, ev.target.value || null);
+  }
+});
+$("#callfilter").addEventListener("change", drawCalls);
+$("#callall").addEventListener("change", (ev) => { S.allCalls = ev.target.checked; drawCalls(); });
+$("#callclear").addEventListener("click", () => { S.cleared = S.seq; drawCalls(); });
+
+/* ---------- data ---------- */
+function selectInstance(lane, key) {
+  const L = S.lanes[lane];
+  L.sel = key; L.detail = null; L.task = null; L.drafts = {}; L.panelKey = ""; S.error = ""; S.note = ""; S.confirmCancel = "";
+  if (lane === "8.8") { S.lanes["8.9"].manual = false; autoPair(); }
+  drawAll(true);
+  refreshDetails().then(() => drawAll(true));
+}
+function autoPair() {
+  const a = S.lanes["8.8"], b = S.lanes["8.9"];
+  if (b.manual) return;
+  const copy = a.sel ? b.list.find((x) => x.legacy === a.sel) : null, next = copy ? copy.key : null;
+  if (next !== b.sel) { b.sel = next; b.detail = null; b.task = null; b.drafts = {}; b.panelKey = ""; }
+}
+async function refreshLists() {
+  const [l88, l89] = await Promise.all([api("/api/instances?v=8.8&which=all"), api("/api/instances?v=8.9&which=all")]);
+  const a = S.lanes["8.8"], b = S.lanes["8.9"];
+  a.list = l88; b.list = l89;
+  if (a.sel && !l88.some((x) => x.key === a.sel)) { a.sel = null; a.detail = null; a.task = null; }
+  if (b.sel && !l89.some((x) => x.key === b.sel)) { b.sel = null; b.detail = null; b.task = null; }
+  autoPair();
+}
+async function refreshDetails() {
+  for (const lane of ["8.8", "8.9"]) {
+    const L = S.lanes[lane];
+    if (!L.sel) { L.detail = null; continue; }
+    try { L.detail = await api(`/api/detail?v=${lane}&key=${L.sel}`); } catch (e) { L.detail = null; }
+  }
+}
+async function refresh(lists) {
+  try { if (lists || S.tick % 2 === 0) await refreshLists(); await refreshDetails(); } catch (e) { if (!S.error) { S.error = e.message; S.errorLane = "8.8"; } }
+  S.tick++;
+}
+async function refreshHealth() {
+  for (const lane of ["8.8", "8.9"]) S.lanes[lane].health = await api(`/api/health?v=${lane}`).catch(() => ({ up: false }));
+}
+function drawAll(force) {
+  for (const lane of ["8.8", "8.9"]) if (force || !editing(lane)) drawLane(lane);
+  drawCalls();
+}
+
+/* ---------- call list ---------- */
+const currentPair = () => S.lanes["8.8"].detail?.pair || S.lanes["8.9"].detail?.pair || null;
+function drawCalls() {
+  const f = $("#callfilter").value, pair = currentPair();
+  const rows = S.calls.filter((c) => c.seq > S.cleared && (!f || c.lane === f) && (S.allCalls || S.mode === "auto" || (pair && c.pair === pair))).slice(-300).reverse();
+  $("#callcount").textContent = rows.length ? `(${rows.length})` : "";
+  $("#calls").innerHTML = rows.length ? rows.map((c) => {
+    const ok = (typeof c.status === "number" && c.status < 400) || c.status === "ok";
+    return `<div class="call" data-seq="${c.seq}"><span>${esc(c.t)}</span><span>${esc(c.lane)}</span><span>${esc(c.method)}</span><span class="p" title="${esc(c.path)}">${esc(c.path)}</span><span class="s ${ok ? "ok" : "bad"}">${esc(c.status)}</span><span class="ms">${c.ms} ms</span>${S.expanded.has(c.seq) ? `<pre>request: ${esc(c.request ?? "—")}\nresponse: ${esc(c.response ?? "—")}</pre>` : ""}</div>`;
+  }).join("") : `<div class="empty" style="padding:8px 10px">${S.mode === "auto" ? "No calls yet. Scan or start a run." : S.allCalls || pair ? "No calls for this instance yet. Press Next, Migration, or save a variable." : "Select or start an instance to see its calls (or tick All instances)."}</div>`;
+}
+
+/* ---------- auto migration ---------- */
+const STAGES = ["check", "snapshot", "rebuild", "verify"];
+const WORDS = { identical: "identical", different: "different", failed: "failed", skipped: "skipped", existing: "already copied", pending: "waiting", running: "running" };
+function setMode(mode) {
+  S.mode = mode;
+  for (const m of ["how", "auto"]) { byId(`mode-${m}`).hidden = m !== mode; byId(`tab-${m}`).setAttribute("aria-selected", String(m === mode)); }
+  if (location.hash !== `#${mode}`) history.replaceState(null, "", `#${mode}`);
+  drawCalls();
+  if (mode === "auto") refreshAuto();
+}
+function expectedTile(items) {
+  const judged = items.filter((i) => i.expect && ["identical", "different", "failed", "skipped"].includes(i.status));
+  if (!judged.length) return "";
+  const ok = judged.filter((i) => i.status === i.expect).length;
+  return `<div class="tile ${ok === judged.length ? "identical" : "failed"}"><b>${ok}/${judged.length}</b><span>as expected</span></div>`;
+}
+function drawAuto() {
+  const a = S.auto;
+  if (!a) return;
+  const counts = a.counts, total = a.items.length;
+  const done = a.items.filter((i) => !["pending", "running"].includes(i.status)).length;
+  byId("auto-sum").innerHTML = [["", total, "in the queue"], ["identical", counts.identical, "identical"], ["different", counts.different, "different"], ["failed", counts.failed, "failed"], ["skipped", counts.skipped, "skipped"], ["existing", counts.existing, "already copied"]]
+    .map(([cls, n, label]) => `<div class="tile ${cls}"><b>${n}</b><span>${label}</span></div>`).join("") + expectedTile(a.items);
+  byId("auto-progress").innerHTML = ["identical", "different", "skipped", "failed", "existing"].map((s) => (total && counts[s] ? `<i class="${s}" style="width:${(100 * counts[s]) / total}%"></i>` : "")).join("");
+  byId("auto-note").textContent = a.error ? `The run stopped: ${a.error}` : a.running ? `Running (${a.batch}): ${done} of ${total} done${a.stop ? ", stopping after the current one" : ""}` : a.finished ? `Finished ${a.batch}` : total ? "Scanned. Nothing has been migrated by this scan." : "Press Scan to list the active instances on 8.8.";
+  byId("auto-start").disabled = a.running || !!S.busy;
+  byId("auto-scan").disabled = a.running || !!S.busy;
+  byId("auto-samples").disabled = a.running || !!S.busy;
+  byId("auto-stop").disabled = !a.running || a.stop;
+  byId("auto-rows").innerHTML = total ? a.items.map((i, n) => {
+    const at = STAGES.indexOf(i.stage), finished = ["identical", "different"].includes(i.status);
+    const stages = STAGES.map((s, k) => `<span class="${i.stage === s ? "on" : finished || (at >= 0 && k < at) ? "past" : ""}">${s}</span>`).join("");
+    const why = [i.reason, ...(i.notes || [])].filter(Boolean).map(esc).join("<br>");
+    return `<tr class="${i.status === "running" ? "running" : ""}"><td>${n + 1}</td>
+      <td>${esc(i.template || "—")}<br><span class="muted">${esc(i.position || "")}</span></td>
+      <td><b>${esc(i.businessId || "—")}</b> <span class="muted">${esc(nameOf(i.def))}</span><br><span class="mono">${esc(i.key)}</span></td>
+      <td>${i.expect ? `<span class="st ${esc(i.expect)}">${esc(i.expect)}</span>${["identical", "different", "failed", "skipped"].includes(i.status) ? (i.status === i.expect ? " ✓" : " ✗") : ""}` : "—"}</td>
+      <td><span class="st ${esc(i.status)}">${WORDS[i.status] || esc(i.status)}</span></td>
+      <td><div class="stages">${stages}</div></td>
+      <td class="mono">${i.copy ? esc(i.copy) : "—"}${i.instances > 1 ? `<br><span class="muted">${i.instances} instances</span>` : ""}</td>
+      <td class="why">${why || "—"}</td>
+      <td>${i.ms ? (i.ms / 1000).toFixed(1) + " s" : "—"}</td>
+      <td><button data-open="${esc(i.key)}" title="show this instance and its copy side by side">Open</button></td></tr>`;
+  }).join("") : `<tr><td colspan="10" class="empty">No instances listed yet.</td></tr>`;
+}
+async function refreshAuto() {
+  try { S.auto = await api("/api/auto"); } catch (e) { return; }
+  drawAuto();
+}
+async function autoDo(path, body = {}) {
+  byId("auto-note").textContent = "Working …";
+  try { const out = await api(path, body); if (out && out.items) S.auto = out; else await refreshLists(); if (path === "/api/auto/samples") S.auto = await api("/api/auto/scan", {}); drawAuto(); }
+  catch (e) { await refreshAuto(); byId("auto-note").textContent = e.message; }
+}
+byId("tab-how").addEventListener("click", () => setMode("how"));
+byId("tab-auto").addEventListener("click", () => setMode("auto"));
+byId("auto-scan").addEventListener("click", (ev) => { ev.stopPropagation(); autoDo("/api/auto/scan"); });
+byId("auto-start").addEventListener("click", (ev) => { ev.stopPropagation(); autoDo("/api/auto/start"); });
+byId("auto-stop").addEventListener("click", (ev) => { ev.stopPropagation(); autoDo("/api/auto/stop"); });
+byId("auto-samples").addEventListener("click", (ev) => { ev.stopPropagation(); autoDo("/api/auto/samples", { template: byId("auto-template").value }); });
+byId("auto-rows").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-open]");
+  if (!b) return;
+  ev.stopPropagation();
+  setMode("how");
+  await refreshLists();
+  S.lanes["8.8"].which = "top";
+  selectInstance("8.8", b.dataset.open);
+});
+$("#calls").addEventListener("click", (ev) => {
+  const row = ev.target.closest(".call");
+  if (!row) return;
+  const seq = Number(row.dataset.seq);
+  S.expanded.has(seq) ? S.expanded.delete(seq) : S.expanded.add(seq);
+  drawCalls();
+});
+async function pollCalls() {
+  try {
+    const fresh = await api(`/api/calls?after=${S.seq}&since=${S.rev}`);
+    if (fresh.length) {
+      const bySeq = new Map(S.calls.map((c) => [c.seq, c]));
+      for (const c of fresh) { bySeq.set(c.seq, c); S.seq = Math.max(S.seq, c.seq); S.rev = Math.max(S.rev, c.rev || 0); }
+      S.calls = [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-600); drawCalls();
+    }
+  } catch (e) { /* keep the last list */ }
+}
+
+/* ---------- start ---------- */
+(async function init() {
+  S.models = await api("/api/models");
+  for (const t of await api("/api/templates")) byId("auto-template").add(new Option(`${t.title} (${t.positions})`, t.id));
+  drawAll(true); drawCalls();
+  await refreshHealth();
+  await refresh(true);
+  drawAll(true);
+  setMode(location.hash === "#auto" ? "auto" : "how");
+  setInterval(pollCalls, 1200);
+  let slow = 0;
+  setInterval(async () => { if (S.mode === "auto" && !document.hidden && (S.auto?.running || ++slow % 5 === 0)) await refreshAuto(); }, 1000);
+  setInterval(async () => { if (!S.busy && !document.hidden) { await refresh(false); drawAll(false); } }, 4000);
+  setInterval(async () => { if (!document.hidden) { await refreshHealth(); } }, 15000);
+})();
+</script>
+</body>
+</html>

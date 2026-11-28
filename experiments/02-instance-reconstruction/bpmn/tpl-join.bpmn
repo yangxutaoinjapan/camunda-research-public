@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-join" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-join" name="Parallel split and join" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:parallelGateway id="split"/>
+<bpmn:serviceTask id="left" name="Left branch"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.left" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:serviceTask id="right" name="Right branch"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.right" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:parallelGateway id="join"/>
+<bpmn:serviceTask id="after" name="After the join"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.after" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_split" sourceRef="start" targetRef="split"/>
+<bpmn:sequenceFlow id="f_split_left" sourceRef="split" targetRef="left"/>
+<bpmn:sequenceFlow id="f_left_join" sourceRef="left" targetRef="join"/>
+<bpmn:sequenceFlow id="f_split_right" sourceRef="split" targetRef="right"/>
+<bpmn:sequenceFlow id="f_right_join" sourceRef="right" targetRef="join"/>
+<bpmn:sequenceFlow id="f_join_after" sourceRef="join" targetRef="after"/>
+<bpmn:sequenceFlow id="f_after_end" sourceRef="after" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

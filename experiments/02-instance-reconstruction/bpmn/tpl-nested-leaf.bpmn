@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-nested-leaf" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-nested-leaf" name="Leaf level" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="leaf" name="Leaf work"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.leaf" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_leaf" sourceRef="start" targetRef="leaf"/>
+<bpmn:sequenceFlow id="f_leaf_end" sourceRef="leaf" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

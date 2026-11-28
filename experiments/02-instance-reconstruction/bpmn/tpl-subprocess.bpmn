@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-subprocess" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-subprocess" name="Sub-process with a local variable" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="prepare" name="Prepare"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.prepare" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:subProcess id="booking" name="Booking"><bpmn:extensionElements><zeebe:ioMapping><zeebe:input source="=&quot;slot-open&quot;" target="slot"/></zeebe:ioMapping></bpmn:extensionElements><bpmn:startEvent id="in_start"/><bpmn:serviceTask id="q1" name="Reserve"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.q1" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask><bpmn:serviceTask id="q2" name="Confirm"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.q2" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask><bpmn:endEvent id="in_end"/><bpmn:sequenceFlow id="f_in_start_q1" sourceRef="in_start" targetRef="q1"/><bpmn:sequenceFlow id="f_q1_q2" sourceRef="q1" targetRef="q2"/><bpmn:sequenceFlow id="f_q2_in_end" sourceRef="q2" targetRef="in_end"/></bpmn:subProcess>
+<bpmn:serviceTask id="close" name="Close"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.close" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_prepare" sourceRef="start" targetRef="prepare"/>
+<bpmn:sequenceFlow id="f_prepare_booking" sourceRef="prepare" targetRef="booking"/>
+<bpmn:sequenceFlow id="f_booking_close" sourceRef="booking" targetRef="close"/>
+<bpmn:sequenceFlow id="f_close_end" sourceRef="close" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

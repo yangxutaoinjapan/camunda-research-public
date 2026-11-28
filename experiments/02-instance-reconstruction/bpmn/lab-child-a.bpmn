@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_lab-child-a" targetNamespace="http://example.org/lab">
+<bpmn:process id="lab-child-a" name="Lab child A" isExecutable="true">
+<bpmn:startEvent id="a_start"/>
+<bpmn:serviceTask id="a1" name="A step 1"><bpmn:extensionElements><zeebe:taskDefinition type="lab.a.1" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="intake desk"/><zeebe:header key="sla" value="30 min"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:serviceTask id="a2" name="A step 2"><bpmn:extensionElements><zeebe:taskDefinition type="lab.a.2" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="intake desk"/><zeebe:header key="sla" value="2 h"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:serviceTask id="a3" name="A step 3"><bpmn:extensionElements><zeebe:taskDefinition type="lab.a.3" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="intake desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="ga2" default="f_ga2_a3"/>
+<bpmn:exclusiveGateway id="ga3" default="f_ga3_a_end"/>
+<bpmn:endEvent id="a_end"/>
+<bpmn:sequenceFlow id="f_a_start_a1" sourceRef="a_start" targetRef="a1"/>
+<bpmn:sequenceFlow id="f_a1_a2" sourceRef="a1" targetRef="a2"/>
+<bpmn:sequenceFlow id="f_a2_ga2" sourceRef="a2" targetRef="ga2"/>
+<bpmn:sequenceFlow id="f_ga2_a1" sourceRef="ga2" targetRef="a1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=labMove_a2 = &quot;back&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f_ga2_a3" sourceRef="ga2" targetRef="a3"/>
+<bpmn:sequenceFlow id="f_a3_ga3" sourceRef="a3" targetRef="ga3"/>
+<bpmn:sequenceFlow id="f_ga3_a2" sourceRef="ga3" targetRef="a2"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=labMove_a3 = &quot;back&quot;</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f_ga3_a_end" sourceRef="ga3" targetRef="a_end"/>
+</bpmn:process>
+</bpmn:definitions>

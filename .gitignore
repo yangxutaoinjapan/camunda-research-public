@@ -3,3 +3,6 @@
 .env
 .idea/
 *.iml
+.work/
+__pycache__/
+out/

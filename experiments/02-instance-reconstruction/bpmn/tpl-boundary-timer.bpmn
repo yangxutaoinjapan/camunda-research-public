@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-boundary-timer" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-boundary-timer" name="Task with a boundary timer" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="work" name="Work"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.work" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:boundaryEvent id="overdue" name="Overdue" attachedToRef="work"><bpmn:timerEventDefinition id="t_over"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P30D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+<bpmn:serviceTask id="chase" name="Chase"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.chase" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:endEvent id="end_late"/>
+<bpmn:sequenceFlow id="f_start_work" sourceRef="start" targetRef="work"/>
+<bpmn:sequenceFlow id="f_work_end" sourceRef="work" targetRef="end"/>
+<bpmn:sequenceFlow id="f_overdue_chase" sourceRef="overdue" targetRef="chase"/>
+<bpmn:sequenceFlow id="f_chase_end_late" sourceRef="chase" targetRef="end_late"/>
+</bpmn:process>
+</bpmn:definitions>

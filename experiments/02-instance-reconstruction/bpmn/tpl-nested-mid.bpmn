@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-nested-mid" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-nested-mid" name="Middle level" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:callActivity id="inner" name="Call tpl-nested-leaf"><bpmn:extensionElements><zeebe:calledElement processId="tpl-nested-leaf" propagateAllChildVariables="true" propagateAllParentVariables="true"/></bpmn:extensionElements></bpmn:callActivity>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_inner" sourceRef="start" targetRef="inner"/>
+<bpmn:sequenceFlow id="f_inner_end" sourceRef="inner" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

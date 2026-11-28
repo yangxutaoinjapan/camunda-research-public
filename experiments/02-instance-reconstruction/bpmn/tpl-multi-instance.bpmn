@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-multi-instance" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-multi-instance" name="Multi-instance task" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="each" name="Each item"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.each" retries="3"/></bpmn:extensionElements><bpmn:multiInstanceLoopCharacteristics><bpmn:extensionElements><zeebe:loopCharacteristics inputCollection="=[1,2,3]" inputElement="item"/></bpmn:extensionElements></bpmn:multiInstanceLoopCharacteristics></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_each" sourceRef="start" targetRef="each"/>
+<bpmn:sequenceFlow id="f_each_end" sourceRef="each" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

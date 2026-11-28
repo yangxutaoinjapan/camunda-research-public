@@ -6,6 +6,31 @@ with a practical question and keeps **observed behavior** separate from
 independent reading resource; its contents describe bounded observations rather
 than the current state of a running environment.
 
+## Featured: move running instances from Camunda 8.8 to 8.9
+
+When 8.8 keeps its secondary storage in Elasticsearch and 8.9 in a relational database, the
+[documentation](https://docs.camunda.io/docs/8.9/self-managed/concepts/secondary-storage/configuring-secondary-storage/)
+says the backend cannot be switched in place and to plan a fresh deployment. [Experiment 02](experiments/02-instance-reconstruction/)
+rebuilds the *running* instances of the old cluster on the new one, one at a time, with a page that shows what
+happens: which instances come out identical, which are skipped and why.
+
+[![Auto migration with the expected and actual outcome of every sample](experiments/02-instance-reconstruction/docs/images/auto-migration.png)](experiments/02-instance-reconstruction/)
+
+## Background in five minutes
+
+You do not need to know Camunda to follow the experiments. A **process instance** is one run of a diagram drawn in
+**BPMN**; the engine (**Zeebe**) keeps its state and decides what happens next, and your own code takes jobs from it
+from outside. The elements that matter here:
+
+| Element | What it does |
+| --- | --- |
+| **Message** | An outside event the engine matches to a waiting instance by a *correlation key*. It can also start an instance. |
+| **Timer** | A point in time at which a waiting path continues. |
+| **Event-based gateway** | Two or more things wait at once; the first to happen wins. |
+| **Call activity** | A step that starts a separate child instance and waits for it. |
+| **Event subprocess** | A small process inside a larger one that starts when its trigger arrives. |
+| **Job worker** | Your code: it asks for work of a type, does it and reports back. |
+
 ## Notes
 
 | Note | Question |
@@ -34,6 +59,7 @@ a stated thesis, and findings that distinguish implementation from verification.
 | Experiment | Thesis | Evidence |
 | --- | --- | --- |
 | [01 — Role-bounded lifecycle](experiments/01-role-bounded-lifecycle/) | A message-started role owns a window, stops accepting new work at closure, and lets existing children drain. | Start with its README and follow the findings for measured behavior and remaining questions. |
+| [02 — Recreating running instances on another Camunda version](experiments/02-instance-reconstruction/) | Running instances of 8.8 (Elasticsearch) can be recreated on 8.9 (relational storage) from a copy of what the old cluster knows, for the structures listed; the others are recognised and skipped. | Run against two single-broker lab engines; the findings list what was measured and what was not. |
 
 Experiments remain self-contained. Build and run them from their own directories
 and read their configuration requirements before connecting a client to an

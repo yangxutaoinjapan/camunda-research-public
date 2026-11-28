@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="defs_tpl-user-task" targetNamespace="http://example.org/lab">
+<bpmn:process id="tpl-user-task" name="User task" isExecutable="true">
+<bpmn:startEvent id="start"/>
+<bpmn:serviceTask id="draft" name="Draft"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.draft" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:userTask id="approve" name="Approve"><bpmn:extensionElements><zeebe:userTask/></bpmn:extensionElements></bpmn:userTask>
+<bpmn:serviceTask id="file" name="File"><bpmn:extensionElements><zeebe:taskDefinition type="lab.tpl.file" retries="3"/><zeebe:taskHeaders><zeebe:header key="owner" value="template desk"/><zeebe:header key="sla" value="1 day"/></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="end"/>
+<bpmn:sequenceFlow id="f_start_draft" sourceRef="start" targetRef="draft"/>
+<bpmn:sequenceFlow id="f_draft_approve" sourceRef="draft" targetRef="approve"/>
+<bpmn:sequenceFlow id="f_approve_file" sourceRef="approve" targetRef="file"/>
+<bpmn:sequenceFlow id="f_file_end" sourceRef="file" targetRef="end"/>
+</bpmn:process>
+</bpmn:definitions>

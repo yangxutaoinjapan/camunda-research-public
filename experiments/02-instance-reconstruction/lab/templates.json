@@ -1,0 +1,33 @@
+[
+  {"id": "parallel-calls", "title": "Parallel call activities", "process": "lab-top",
+   "positions": [
+     {"id": "start", "steps": [], "expect": "identical", "why": "waits at the first task"},
+     {"id": "branches", "steps": ["intake"], "expect": "identical", "why": "three child instances waiting"},
+     {"id": "mixed", "steps": ["intake", "a1", "a2", "b1"], "expect": "identical", "why": "children at different steps"}]},
+  {"id": "sequence", "title": "Sequence", "process": "tpl-sequence",
+   "positions": [
+     {"id": "first", "steps": [], "expect": "identical", "why": "first task"},
+     {"id": "last", "steps": ["s1", "s2"], "expect": "identical", "why": "last task"}]},
+  {"id": "subprocess", "title": "Sub-process with a local variable", "process": "tpl-subprocess",
+   "positions": [
+     {"id": "inside", "steps": ["prepare"], "expect": "identical", "why": "inside the sub-process, local variable as mapped"},
+     {"id": "local-changed", "steps": ["prepare", {"element": "q1", "variables": {"slot": "slot-7"}}], "expect": "identical", "why": "the local variable was changed at run time and has to be restored"}]},
+  {"id": "join", "title": "Parallel split and join", "process": "tpl-join",
+   "positions": [
+     {"id": "both-open", "steps": [], "expect": "identical", "why": "both branches waiting, nothing at the join"},
+     {"id": "one-arrived", "steps": ["left"], "expect": "skipped", "why": "a token is waiting at the join: no start instruction can put it there"}]},
+  {"id": "user-task", "title": "User task", "process": "tpl-user-task",
+   "positions": [
+     {"id": "waiting-approval", "steps": ["draft"], "expect": "identical", "why": "an unassigned user task"}]},
+  {"id": "message", "title": "Waits for a message", "process": "tpl-message",
+   "positions": [
+     {"id": "waiting-message", "steps": ["invoice"], "expect": "identical", "why": "the copy opens the subscription again with the same correlation key"}]},
+  {"id": "timer", "title": "Waits at a timer", "process": "tpl-timer",
+   "positions": [{"id": "cooling", "steps": [], "expect": "skipped", "why": "the time already waited would be lost"}]},
+  {"id": "boundary-timer", "title": "Task with a boundary timer", "process": "tpl-boundary-timer",
+   "positions": [{"id": "working", "steps": [], "expect": "skipped", "why": "the boundary timer would start again from zero"}]},
+  {"id": "multi-instance", "title": "Multi-instance task", "process": "tpl-multi-instance",
+   "positions": [{"id": "three-open", "steps": [], "expect": "skipped", "why": "multi-instance bodies are not rebuilt"}]},
+  {"id": "nested", "title": "Call activity two levels deep", "process": "tpl-nested",
+   "positions": [{"id": "leaf", "steps": [], "expect": "skipped", "why": "only one level of call activities is rebuilt"}]}
+]
